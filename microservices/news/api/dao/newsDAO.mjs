@@ -21,8 +21,15 @@ if (proxy !== undefined) {
     console.log("Pas de proxy trouvé");
 }
 
-const NEWS_API_KEY = process.env.NEWS_API_KEY
-
+const NEWS_API_KEY = process.env.NEWS_API_KEY;
+const NEWS_SYNC_INTERVAL_MS = Number(process.env.NEWS_SYNC_INTERVAL_MS || 3600000); // 1 heure
+const NEWS_RSS_URLS = (
+    process.env.NEWS_RSS_URLS ||
+    "https://rmcsport.bfmtv.com/rss/football/ligue-1/,https://www.lequipe.fr/rss/actu_rss_Football.xml"
+)
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean);
 
 const headers = {
     'x-api-key': NEWS_API_KEY
@@ -52,9 +59,7 @@ const articleSchema = new mongoose.Schema({
   // Création du modèle à partir du schéma
   const ArticleModel = mongoose.model('newsCollections', articleSchema);
 
-
-
-const url = `https://newsapi.org/v2/top-headlines?country=fr&category=sports&q=foot`;
+const url = `https://newsapi.org/v2/everything?q=%22Ligue+1%22&language=fr&sortBy=publishedAt&pageSize=20`;
 
 
 
@@ -100,50 +105,147 @@ export function generateUniqueRandomIndex(maxIndex) {
     return randomIndex;
 }
 
-async function fetchData() {
-    try {
-        if (!NEWS_API_KEY) {
-            console.warn('NEWS_API_KEY non définie, chargement des actualités ignoré.');
-            return;
-        }
-        const existingCount = await ArticleModel.countDocuments();
-        if (existingCount > 0) {
-            console.log(`Les articles sont déjà présents en base (${existingCount}).`);
-            return;
-        }
-        const response = await fetch(url, requestOptions);
-        if (!response.ok) {
-            throw new Error(`Erreur lors de la requête: ${response.status} - ${response.statusText}`);
-        }
-        const data = await response.json();
+function cleanXmlText(str = "") {
+    return str
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+        .replace(/\s+/g, " ")
+        .trim();
+}
 
-        for (let news of data.articles) {
-            const randomIndex = generateUniqueRandomIndex(images.length);
-            news.urlToImage = images[randomIndex];
-            const newMatch = new ArticleModel(new Article(
-                    news.source,
-                    news.author,
-                    news.title,
-                    news.description,
-                    news.url,
-                    news.urlToImage,
-                    news.publishedAt,
-                    news.content));
-                    await newMatch.save();
+function extractTag(block, tag) {
+    const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
+    const match = block.match(regex);
+    return match ? cleanXmlText(match[1]) : "";
+}
+
+function extractImage(block) {
+    const enclosure = block.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
+    if (enclosure) return enclosure[1];
+    const media = block.match(/<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i);
+    if (media) return media[1];
+    const img = block.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (img) return img[1];
+    return "";
+}
+
+async function fetchFromRss() {
+    const collected = [];
+    for (const feedUrl of NEWS_RSS_URLS) {
+        try {
+            const response = await fetch(feedUrl, {
+                headers: { "User-Agent": "FootballApp/1.0" },
+                agent
+            });
+            if (!response.ok) continue;
+            const xml = await response.text();
+            const sourceName = extractTag(xml.split("<item")[0] || "", "title") || new URL(feedUrl).hostname;
+            const items = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+
+            for (const item of items) {
+                const title = extractTag(item, "title");
+                const link = extractTag(item, "link");
+                if (!title || !link) continue;
+
+                const description = extractTag(item, "description");
+                const pubDateRaw = extractTag(item, "pubDate");
+                const publishedAt = pubDateRaw && !Number.isNaN(Date.parse(pubDateRaw))
+                    ? new Date(pubDateRaw)
+                    : new Date();
+                const author = extractTag(item, "dc:creator") || extractTag(item, "author") || sourceName;
+                const image = extractImage(item) || images[generateUniqueRandomIndex(images.length)];
+
+                collected.push({
+                    source: { id: null, name: sourceName },
+                    author,
+                    title,
+                    description,
+                    url: link,
+                    urlToImage: image,
+                    publishedAt,
+                    content: description
+                });
+            }
+        } catch (err) {
+            console.error(`Erreur flux RSS (${feedUrl}):`, err.message);
         }
-        console.log("Tous les articles ont été filtrés et traités avec succès.");
+    }
+
+    // Déduplique par URL et trie par date décroissante
+    const unique = new Map();
+    for (const art of collected) {
+        if (!unique.has(art.url)) unique.set(art.url, art);
+    }
+    return Array.from(unique.values())
+        .sort((a, b) => b.publishedAt - a.publishedAt)
+        .slice(0, 20);
+}
+
+async function fetchFromNewsApi() {
+    if (!NEWS_API_KEY) return [];
+    const response = await fetch(url, requestOptions);
+    if (!response.ok) {
+        throw new Error(`Erreur NewsAPI: ${response.status} - ${response.statusText}`);
+    }
+    const data = await response.json();
+    return (data.articles || []).map((news) => ({
+        source: news.source || { id: null, name: "NewsAPI" },
+        author: news.author || news.source?.name || "Rédaction",
+        title: news.title,
+        description: news.description || "",
+        url: news.url,
+        urlToImage: news.urlToImage || images[generateUniqueRandomIndex(images.length)],
+        publishedAt: news.publishedAt ? new Date(news.publishedAt) : new Date(),
+        content: news.content || news.description || ""
+    }));
+}
+
+export async function syncNews() {
+    try {
+        let articles = await fetchFromRss();
+        let source = "rss";
+
+        if (articles.length === 0 && NEWS_API_KEY) {
+            articles = await fetchFromNewsApi();
+            source = "newsapi";
+        }
+
+        if (articles.length === 0) {
+            console.warn("Aucun article récupéré lors de la synchro actualités.");
+            return { synced: 0, source: "none" };
+        }
+
+        await ArticleModel.deleteMany({});
+        await ArticleModel.insertMany(articles);
+        console.log(`Synchronisation actualités réussie : ${articles.length} articles (${source}).`);
+        return { synced: articles.length, source };
     } catch (error) {
-        console.error('Erreur lors du chargement des actualités:', error);
+        console.error('Erreur lors du chargement des actualités:', error.message || error);
+        return { synced: 0, error: error.message || String(error) };
     }
 }
 
-fetchData();
-
+if (process.env.ENV !== "TEST") {
+    syncNews();
+    if (NEWS_SYNC_INTERVAL_MS > 0) {
+        setInterval(() => {
+            syncNews();
+        }, NEWS_SYNC_INTERVAL_MS);
+    }
+}
 
 const newsDao = {
     findAllNews: async () => {
-        const matches = await ArticleModel.find({});
+        const matches = await ArticleModel.find({}).sort({ publishedAt: -1 });
         return matches.map(news => new Article(news));
+    },
+    refresh: async () => {
+        return await syncNews();
     },
     removeAll: async () => {
         await ArticleModel.deleteMany({});

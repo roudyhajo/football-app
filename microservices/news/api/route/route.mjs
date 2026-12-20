@@ -12,5 +12,10 @@ router.route('/news')
         res.status(200).send(await newsController.findAllNews());
     });
 
+router.route('/news/refresh')
+    .post(async (req, res) => {
+        res.status(200).send(await newsController.refreshNews());
+    });
+
 
 export default router;

@@ -4,62 +4,66 @@ import fs from 'fs';
 import mongoose from "mongoose";
 import Match from "../model/matchModel.mjs";
 
+const FOOTBALL_DATA_API_KEY = process.env.FOOTBALL_DATA_API_KEY || '';
+const FOOTBALL_DATA_COMPETITION = process.env.FOOTBALL_DATA_COMPETITION || 'FL1';
+const MATCH_SYNC_INTERVAL_MS = Number(process.env.MATCH_SYNC_INTERVAL_MS || 3600000); // 1 heure
+
 // Schéma de données des matchs
 const schema = new mongoose.Schema({
     area: {
-        id: { type: Number, rqeuired: true },
-        name: { type: String, required: true },
-        code: { type: String, required: true },
-        flag: { type: String, required: true }
+        id: { type: Number },
+        name: { type: String },
+        code: { type: String },
+        flag: { type: String }
     },
     competition: {
-        id: { type: Number, required: true },
-        name: { type: String, required: true },
-        code: { type: String, required: true },
-        type: { type: String, required: true },
-        emblem: { type: String, required: true }
+        id: { type: Number },
+        name: { type: String },
+        code: { type: String },
+        type: { type: String },
+        emblem: { type: String }
     },
     season: {
-        id: { type: Number, required: true },
-        startDate: { type: Date, required: true },
-        endDate: { type: Date, required: true },
-        currentMatchday: { type: Number, required: true },
+        id: { type: Number },
+        startDate: { type: Date },
+        endDate: { type: Date },
+        currentMatchday: { type: Number },
         winner: { type: Object }
     },
-    id: { type: Number, required: true },
+    id: { type: Number, required: true, unique: true },
     utcDate: { type: String, required: true },
     status: { type: String, required: true },
-    matchday: { type: Number, required: true },
-    stage: { type: String, required: true },
+    matchday: { type: Number },
+    stage: { type: String },
     group: { type: String },
-    lastUpdated: { type: Date, required: true },
+    lastUpdated: { type: Date },
     homeTeam: {
-        id: { type: Number, required: true },
-        name: { type: String, required: true },
-        shortName: { type: String, required: true },
-        tla: { type: String, required: true },
-        crest: { type: String, required: true }
+        id: { type: Number },
+        name: { type: String },
+        shortName: { type: String },
+        tla: { type: String },
+        crest: { type: String }
     },
     awayTeam: {
-        id: { type: Number, required: true },
-        name: { type: String, required: true },
-        shortName: { type: String, required: true },
-        tla: { type: String, required: true },
-        crest: { type: String, required: true }
+        id: { type: Number },
+        name: { type: String },
+        shortName: { type: String },
+        tla: { type: String },
+        crest: { type: String }
     },
     score: {
         winner: { type: String },
-        duration: { type: String, required: true },
+        duration: { type: String },
         fullTime: { home: { type: Number }, away: { type: Number } },
         halfTime: { home: { type: Number }, away: { type: Number } }
     },
-    odds: { msg: {} },
+    odds: { type: Object },
     referees: [
         {
-            id: { type: Number, required: true },
-            name: { type: String, required: true },
-            type: { type: String, required: true },
-            nationality: { type: String, required: true }
+            id: { type: Number },
+            name: { type: String },
+            type: { type: String },
+            nationality: { type: String }
         }
     ]
 });
@@ -68,7 +72,7 @@ const schema = new mongoose.Schema({
 // Modèle de données des matchs
 const MongoMatch = mongoose.model('matchesCollection', schema);
 
-// Fonction pour lire les données des matchs depuis le fichier
+// Fonction pour lire les données des matchs depuis le fichier local (fallback / TEST)
 function read() {
     return new Promise((resolve, reject) => {
         fs.readFile('api/data/json/matches.json', 'utf-8', (err, data) => {
@@ -82,27 +86,95 @@ function read() {
     });
 }
 
+function normalizeMatch(match) {
+    if (match.homeTeam?.tla === 'RC ') match.homeTeam.tla = 'RC';
+    if (match.awayTeam?.tla === 'RC ') match.awayTeam.tla = 'RC';
+    return match;
+}
+
+// Synchronisation des matchs de la saison en cours depuis football-data.org
+export async function syncMatchesFromAPI() {
+    if (!FOOTBALL_DATA_API_KEY) {
+        console.warn("FOOTBALL_DATA_API_KEY non définie, utilisation du fichier local si base vide.");
+        return { synced: 0, source: 'none' };
+    }
+
+    const url = `https://api.football-data.org/v4/competitions/${FOOTBALL_DATA_COMPETITION}/matches`;
+    const response = await fetch(url, {
+        headers: { 'X-Auth-Token': FOOTBALL_DATA_API_KEY }
+    });
+
+    if (!response.ok) {
+        throw new Error(`football-data.org error: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    const matches = (data.matches || []).map(normalizeMatch);
+
+    if (matches.length === 0) {
+        return { synced: 0, source: 'api' };
+    }
+
+    // Supprime les matchs d'une ancienne saison si la saison a changé
+    const currentSeasonId = matches[0]?.season?.id;
+    if (currentSeasonId) {
+        await MongoMatch.deleteMany({ 'season.id': { $ne: currentSeasonId } });
+    }
+
+    const ops = matches.map((match) => ({
+        updateOne: {
+            filter: { id: match.id },
+            update: { $set: match },
+            upsert: true
+        }
+    }));
+
+    await MongoMatch.bulkWrite(ops);
+    console.log(`Synchronisation réussie : ${matches.length} matchs mis à jour (saison ${currentSeasonId || 'courante'}).`);
+    return { synced: matches.length, seasonId: currentSeasonId, source: 'api' };
+}
+
 // Fonction asynchrone pour sauvegarder les matchs dans la base de données
 export async function saveMatches() {
     try {
+        if (process.env.ENV !== 'TEST' && FOOTBALL_DATA_API_KEY) {
+            try {
+                const result = await syncMatchesFromAPI();
+                if (result.synced > 0) return;
+            } catch (apiError) {
+                console.error("Erreur sync API football-data.org, fallback JSON local:", apiError.message);
+            }
+        }
+
         const existingCount = await MongoMatch.countDocuments();
         if (existingCount > 0) {
             console.log(`Les matchs sont déjà présents en base (${existingCount}).`);
             return;
         }
         const matches = await read();
-        for (const match of matches) {
-            const newMatch = new MongoMatch(new Match(match));
-            await newMatch.save();
-        }
-        console.log("Tous les matchs ont été sauvegardés avec succès.");
+        const ops = matches.map((match) => ({
+            updateOne: {
+                filter: { id: match.id },
+                update: { $set: normalizeMatch(match) },
+                upsert: true
+            }
+        }));
+        await MongoMatch.bulkWrite(ops);
+        console.log("Tous les matchs locaux ont été sauvegardés avec succès.");
     } catch (error) {
         console.error("Erreur lors de la sauvegarde des matchs:", error);
     }
 }
 
-// Appel de la fonction pour sauvegarder les matchs
+// Chargement initial + synchronisation périodique hors mode TEST
 saveMatches();
+if (process.env.ENV !== 'TEST' && MATCH_SYNC_INTERVAL_MS > 0) {
+    setInterval(() => {
+        syncMatchesFromAPI().catch((err) =>
+            console.error("Erreur lors de la synchro périodique des matchs:", err.message)
+        );
+    }, MATCH_SYNC_INTERVAL_MS);
+}
 
 /**
  * Objet d'Accès aux Données (DAO) des matchs pour récupérer des informations sur les matchs.

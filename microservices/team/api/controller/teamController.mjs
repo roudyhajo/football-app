@@ -1,6 +1,6 @@
 "use strict";
 
-import teamDAO from "../dao/teamDAO.mjs";
+import teamDAO, { syncTeamsFromAPI } from "../dao/teamDAO.mjs";
 
 const teamController = {
     // Renvoyer toutes les équipes
@@ -13,6 +13,9 @@ const teamController = {
     },
     findRank: async () => {
         return teamDAO.findRank();
+    },
+    refreshTeams: async () => {
+        return await syncTeamsFromAPI();
     },
 }
 

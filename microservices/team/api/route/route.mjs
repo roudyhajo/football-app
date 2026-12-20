@@ -23,6 +23,15 @@ router.route('/team/ranks')
     })
 
   
+router.route('/team/refresh')
+    .post(async (req, res) => {
+        try {
+            res.status(200).send(await teamController.refreshTeams());
+        } catch (e) {
+            res.status(500).send({message: e.message || String(e)});
+        }
+    });
+
 router.route('/team/:code')
     .get(async (req, res) => {
         // #swagger.tags = ['Team']

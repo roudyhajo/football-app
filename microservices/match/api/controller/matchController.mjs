@@ -1,6 +1,6 @@
 "use strict";
 
-import {matchDAO} from "../dao/matchDAO.mjs";
+import {matchDAO, syncMatchesFromAPI} from "../dao/matchDAO.mjs";
 
 const matchController = {
     // Renvoie tous les matchs de la saison
@@ -18,6 +18,10 @@ const matchController = {
     // Recherche un match par son id
     findMatchById: async (id) => {
         return await matchDAO.findMatchById(id);
+    },
+    // Force une synchronisation manuelle depuis l'API
+    refreshMatches: async () => {
+        return await syncMatchesFromAPI();
     }
 }
 

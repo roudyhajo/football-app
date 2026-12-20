@@ -24,6 +24,9 @@ services:
       API_PATH: /api
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB: football_match
+      FOOTBALL_DATA_API_KEY: ${FOOTBALL_DATA_API_KEY}
+      FOOTBALL_DATA_COMPETITION: FL1
+      MATCH_SYNC_INTERVAL_MS: "3600000"
     depends_on:
       mongo:
         condition: service_healthy
@@ -41,6 +44,7 @@ services:
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB: football_news
       NEWS_API_KEY: ${NEWS_API_KEY}
+      NEWS_SYNC_INTERVAL_MS: "3600000"
     depends_on:
       mongo:
         condition: service_healthy
@@ -80,6 +84,9 @@ services:
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB: football_team
       MATCH_SERVICE_URL: http://match:8080
+      FOOTBALL_DATA_API_KEY: ${FOOTBALL_DATA_API_KEY}
+      FOOTBALL_DATA_COMPETITION: FL1
+      TEAM_SYNC_INTERVAL_MS: "86400000"
     depends_on:
       mongo:
         condition: service_healthy

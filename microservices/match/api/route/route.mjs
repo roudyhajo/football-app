@@ -38,6 +38,16 @@ router.route('/match/day/:day')
         }
     })
 
+router.route('/match/refresh')
+    .post(async (req, res) => {
+        try {
+            const result = await matchController.refreshMatches();
+            res.status(200).send(result);
+        } catch (e) {
+            res.status(500).send({message: e.message || String(e)});
+        }
+    });
+
 router.route('/match/:id')
     .get(async (req, res) => {
         // #swagger.tags = ['Match']

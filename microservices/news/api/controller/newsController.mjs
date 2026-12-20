@@ -7,8 +7,9 @@ const newsController = {
     findAllNews: async () => {
         return await NewsDao.findAllNews();
     },
-  
- 
+    refreshNews: async () => {
+        return await NewsDao.refresh();
+    }
 }
 
 export default newsController
