@@ -1,3 +1,5 @@
+const API_URL = process.env.REACT_APP_TEAM_API_URL ?? "http://localhost:8040"
+
 /**
  * DAO Pour les équipes
  */
@@ -7,7 +9,7 @@ const TeamDAO = {
      * @returns {Promise<any>}
      */
     returnTeams : async () => {
-        let url = "http://localhost:8040/api/team"
+        let url = `${API_URL}/api/team`
         const res = await fetch(url)
         const data = await res.json()
         return data
@@ -19,7 +21,7 @@ const TeamDAO = {
      * @returns {Promise<any>}
      */
     returnTeamByCode : async (code) => {
-        let url = "http://localhost:8040/api/team/" + code
+        let url = `${API_URL}/api/team/` + code
         const res = await fetch(url)
         const data = await res.json()
         return data
@@ -30,7 +32,7 @@ const TeamDAO = {
      * @returns {Promise<any>}
      */
     returnRanks: async () => {
-        let url = "http://localhost:8040/api/team/ranks"
+        let url = `${API_URL}/api/team/ranks`
         const res = await fetch(url)
         const data = await res.json()
         return data

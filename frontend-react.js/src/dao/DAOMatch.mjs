@@ -1,3 +1,5 @@
+const API_URL = process.env.REACT_APP_MATCH_API_URL ?? "http://localhost:8010"
+
 /**
  * DAO pour les actualités
  * @type {{returnCurrentMatch: (function(): Promise<any>), returnMatch: (function(): Promise<any>), returnMatchByDay: (function(*): Promise<any>)}}
@@ -8,7 +10,7 @@ const MatchDAO = {
      * @returns {Promise<any>}
      */
     returnMatch : async () => {
-        let url = "http://localhost:8010/api/match"
+        let url = `${API_URL}/api/match`
         const res = await fetch(url)
         const data = await res.json()
         return data
@@ -20,7 +22,7 @@ const MatchDAO = {
      * @returns {Promise<any>}
      */
     returnMatchByDay : async (day) => {
-        let url = "http://localhost:8010/api/match/day/" + day
+        let url = `${API_URL}/api/match/day/` + day
         const res = await fetch(url)
         const data = await res.json()
         return data
@@ -31,7 +33,7 @@ const MatchDAO = {
      * @returns {Promise<any>}
      */
     returnCurrentMatch : async () => {
-        let url = "http://localhost:8010/api/match/current"
+        let url = `${API_URL}/api/match/current`
         const res = await fetch(url)
         const data = await res.json()
         return data

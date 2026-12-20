@@ -1,3 +1,5 @@
+const API_URL = process.env.REACT_APP_USER_API_URL ?? "http://localhost:8050";
+
 /**
  * DAO Pour les utilisateurs (user)
  */
@@ -9,7 +11,7 @@ const userDAO = {
      */
     register: async (user) => {
         try {
-            const response = await fetch('http://localhost:8050/api/user', {
+            const response = await fetch(`${API_URL}/api/user`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -35,7 +37,7 @@ const userDAO = {
      */
     login: async (user) => {
         try {
-            const response = await fetch('http://localhost:8050/api/login', {
+            const response = await fetch(`${API_URL}/api/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

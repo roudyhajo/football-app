@@ -1,3 +1,5 @@
+const API_URL = process.env.REACT_APP_NEWS_API_URL ?? "http://localhost:8020"
+
 /**
  * DAO pour les actualités
  */
@@ -7,7 +9,7 @@ const NewsDao = {
      * @returns {Promise<any>}
      */
     returnAllArticles : async() => {
-        const url = "http://localhost:8020/api/news"
+        const url = `${API_URL}/api/news`
         try {
             const res = await fetch(url)
             const data = await res.json()

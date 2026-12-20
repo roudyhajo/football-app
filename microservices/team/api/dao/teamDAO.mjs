@@ -3,6 +3,8 @@ import fs from "fs";
 import Team from "../model/teamModel.mjs";
 import {mongoose} from "mongoose";
 
+const MATCH_SERVICE_URL = process.env.MATCH_SERVICE_URL || "http://localhost:8010";
+
 // Schéma de données des équipes
 const schema = new mongoose.Schema({
     id: { type: Number, required: true },
@@ -35,6 +37,11 @@ function read() {
 // Fonction asynchrone pour sauvegarder les équipes dans la base de données
 export async function saveTeams() {
     try {
+        const existingCount = await MongoTeam.countDocuments();
+        if (existingCount > 0) {
+            console.log(`Les équipes sont déjà présentes en base (${existingCount}).`);
+            return;
+        }
         const teams = await read();
         for (const team of teams) {
             const newTeam = new MongoTeam(new Team({
@@ -61,7 +68,7 @@ await saveTeams();
 // fonction pour créer le classement
 
 async function getClassement() {
-    const res = await fetch("http://localhost:8010/api/match")
+    const res = await fetch(`${MATCH_SERVICE_URL}/api/match`)
     const dataMatch = await res.json()
     const dataTeam = await teamDAO.findAll()
 

@@ -1,3 +1,5 @@
+const API_URL = process.env.REACT_APP_PREDICTION_API_URL ?? "http://localhost:8030";
+
 /**
  * DAO pour les prédictions
  * @type {{getMatchPrediction: ((function(*): Promise<null|{away, draw, home}|undefined>)|*), addPrediction: ((function(*, *): Promise<any|undefined>)|*), getUserPredictions: ((function(): Promise<any|undefined>)|*)}}
@@ -9,7 +11,7 @@ const predictionDAO = {
      * @returns {Promise<{away: string, draw: string, home: string}|null>}
      */
     getMatchPrediction: async (matchId) => {
-        const response = await fetch(`http://localhost:8030/api/prediction/match/${matchId}`);
+        const response = await fetch(`${API_URL}/api/prediction/match/${matchId}`);
         if (response.ok) {
             const prediction = await response.json();
             if (prediction.length === 0) {
@@ -45,7 +47,7 @@ const predictionDAO = {
      * @returns {Promise<any>}
      */
     addPrediction: async (matchId, prediction) => {
-        const response = await fetch(`http://localhost:8030/api/prediction`, {
+        const response = await fetch(`${API_URL}/api/prediction`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -69,7 +71,7 @@ const predictionDAO = {
      * @returns {Promise<any>}
      */
     getUserPredictions: async () => {
-        const response = await fetch('http://localhost:8030/api/prediction/user', {
+        const response = await fetch(`${API_URL}/api/prediction/user`, {
             headers: {'authorization' : 'Bearer ' +localStorage.getItem('accessToken')}
         });
         if (response.ok) {

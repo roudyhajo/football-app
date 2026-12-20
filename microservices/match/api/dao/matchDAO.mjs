@@ -85,6 +85,11 @@ function read() {
 // Fonction asynchrone pour sauvegarder les matchs dans la base de données
 export async function saveMatches() {
     try {
+        const existingCount = await MongoMatch.countDocuments();
+        if (existingCount > 0) {
+            console.log(`Les matchs sont déjà présents en base (${existingCount}).`);
+            return;
+        }
         const matches = await read();
         for (const match of matches) {
             const newMatch = new MongoMatch(new Match(match));

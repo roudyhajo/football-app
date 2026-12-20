@@ -4,6 +4,9 @@ import {mongoose} from "mongoose";
 import Prediction from "../model/predictionModel.mjs";
 import fetch from 'node-fetch';
 
+const USER_SERVICE_URL = process.env.USER_SERVICE_URL || "http://localhost:8050";
+const MATCH_SERVICE_URL = process.env.MATCH_SERVICE_URL || "http://localhost:8010";
+
 const schema = new mongoose.Schema({
     id: {type: Number, required: true},
     date: {type: Date, required: true},
@@ -20,7 +23,7 @@ const MongoPrediction = new mongoose.model("predictionCollection", schema);
  * @returns {Promise<unknown>}
  */
 async function getUser(accessToken) {
-    const response = await fetch("http://localhost:8050/api/account", {
+    const response = await fetch(`${USER_SERVICE_URL}/api/account`, {
         headers: {authorization: "Bearer " + accessToken},
     });
     if (response.ok) {
@@ -68,7 +71,7 @@ const predictionDAO = {
         let match = null
         const user = await getUser(accessToken);
         try {
-            const respense = await fetch(`http://localhost:8010/api/match/${prediction.matchId}`);
+            const respense = await fetch(`${MATCH_SERVICE_URL}/api/match/${prediction.matchId}`);
             if (respense.ok) {
                 match = await respense.json();
             } else {
@@ -123,7 +126,7 @@ const predictionDAO = {
     findPredictionsByMatchId: async (matchId) => {
         let match = null
         try {
-            const respense = await fetch(`http://localhost:8010/api/match/${matchId}`)
+            const respense = await fetch(`${MATCH_SERVICE_URL}/api/match/${matchId}`)
             if (respense.ok) {
                 match = await respense.json();
             } else {

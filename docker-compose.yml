@@ -1,0 +1,127 @@
+services:
+  frontend:
+    image: ghcr.io/roudyhajo/football-app/frontend:latest
+    container_name: football-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8098:80"
+    depends_on:
+      - match
+      - news
+      - prediction
+      - team
+      - user
+    networks:
+      - football-net
+
+  match:
+    image: ghcr.io/roudyhajo/football-app/match:latest
+    container_name: football-match
+    restart: unless-stopped
+    environment:
+      ENV: PROD
+      PORT: 8080
+      API_PATH: /api
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: football_match
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - football-net
+
+  news:
+    image: ghcr.io/roudyhajo/football-app/news:latest
+    container_name: football-news
+    restart: unless-stopped
+    environment:
+      ENV: PROD
+      PORT: 8080
+      API_PATH: /api
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: football_news
+      NEWS_API_KEY: ${NEWS_API_KEY}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - football-net
+
+  prediction:
+    image: ghcr.io/roudyhajo/football-app/prediction:latest
+    container_name: football-prediction
+    restart: unless-stopped
+    environment:
+      ENV: PROD
+      PORT: 8080
+      API_PATH: /api
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: football_prediction
+      USER_SERVICE_URL: http://user:8080
+      MATCH_SERVICE_URL: http://match:8080
+    depends_on:
+      mongo:
+        condition: service_healthy
+      user:
+        condition: service_started
+      match:
+        condition: service_started
+    networks:
+      - football-net
+
+  team:
+    image: ghcr.io/roudyhajo/football-app/team:latest
+    container_name: football-team
+    restart: unless-stopped
+    environment:
+      ENV: PROD
+      PORT: 8080
+      API_PATH: /api
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: football_team
+      MATCH_SERVICE_URL: http://match:8080
+    depends_on:
+      mongo:
+        condition: service_healthy
+      match:
+        condition: service_started
+    networks:
+      - football-net
+
+  user:
+    image: ghcr.io/roudyhajo/football-app/user:latest
+    container_name: football-user
+    restart: unless-stopped
+    environment:
+      ENV: PROD
+      PORT: 8080
+      API_PATH: /api
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: football_user
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - football-net
+
+  mongo:
+    image: mongo:7
+    container_name: football-mongo
+    restart: unless-stopped
+    volumes:
+      - football-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - football-net
+
+volumes:
+  football-mongo-data:
+
+networks:
+  football-net:

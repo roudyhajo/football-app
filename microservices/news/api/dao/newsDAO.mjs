@@ -102,15 +102,20 @@ export function generateUniqueRandomIndex(maxIndex) {
 
 async function fetchData() {
     try {
+        if (!NEWS_API_KEY) {
+            console.warn('NEWS_API_KEY non définie, chargement des actualités ignoré.');
+            return;
+        }
+        const existingCount = await ArticleModel.countDocuments();
+        if (existingCount > 0) {
+            console.log(`Les articles sont déjà présents en base (${existingCount}).`);
+            return;
+        }
         const response = await fetch(url, requestOptions);
         if (!response.ok) {
             throw new Error(`Erreur lors de la requête: ${response.status} - ${response.statusText}`);
         }
         const data = await response.json();
-
-        
-
-    
 
         for (let news of data.articles) {
             const randomIndex = generateUniqueRandomIndex(images.length);
@@ -128,8 +133,7 @@ async function fetchData() {
         }
         console.log("Tous les articles ont été filtrés et traités avec succès.");
     } catch (error) {
-        console.error('Erreur:', error);
-        throw error;
+        console.error('Erreur lors du chargement des actualités:', error);
     }
 }
 
