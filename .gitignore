@@ -1,5 +1,6 @@
 .idea
 .vscode
+node_modules/
 backend-node.js/node_modules
 backend-node.js/coverage
 backend-node.js/.nyc_output

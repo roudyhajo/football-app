@@ -1,5 +1,8 @@
 'use strict'
 
+// Compatibilité Node.js 25+ (SlowBuffer supprimé mais requis par buffer-equal-constant-time / jsonwebtoken)
+import buffer from 'node:buffer';
+if (!buffer.SlowBuffer) buffer.SlowBuffer = buffer.Buffer;
 
 //pour lire le .env
 import dotenv from 'dotenv'

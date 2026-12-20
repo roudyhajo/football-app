@@ -1,8 +1,9 @@
 "use strict"
 import express from "express";
 import swaggerUi from 'swagger-ui-express'
-import swaggerJson from './swagger.json' assert {type: 'json'};
-import jwt from 'jsonwebtoken'
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const swaggerJson = require('./swagger.json');
 
 //pour lire le .env
 import dotenv from 'dotenv'

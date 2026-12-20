@@ -134,10 +134,12 @@ export async function syncMatchesFromAPI() {
     return { synced: matches.length, seasonId: currentSeasonId, source: 'api' };
 }
 
+const isMocha = process.argv.some((arg) => arg.includes("mocha"));
+
 // Fonction asynchrone pour sauvegarder les matchs dans la base de données
 export async function saveMatches() {
     try {
-        if (process.env.ENV !== 'TEST' && FOOTBALL_DATA_API_KEY) {
+        if (!isMocha && FOOTBALL_DATA_API_KEY) {
             try {
                 const result = await syncMatchesFromAPI();
                 if (result.synced > 0) return;
@@ -166,9 +168,9 @@ export async function saveMatches() {
     }
 }
 
-// Chargement initial + synchronisation périodique hors mode TEST
+// Chargement initial + synchronisation périodique hors tests Mocha
 saveMatches();
-if (process.env.ENV !== 'TEST' && MATCH_SYNC_INTERVAL_MS > 0) {
+if (!isMocha && MATCH_SYNC_INTERVAL_MS > 0) {
     setInterval(() => {
         syncMatchesFromAPI().catch((err) =>
             console.error("Erreur lors de la synchro périodique des matchs:", err.message)

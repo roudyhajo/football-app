@@ -43,8 +43,8 @@ function read() {
     });
 }
 
-function normalizePosition(position = "") {
-    const p = position.toLowerCase();
+function normalizePosition(position) {
+    const p = (position || "").toLowerCase();
     if (p.includes("goalkeeper")) return "Goalkeeper";
     if (p.includes("defen") || p.includes("back")) return "Defender";
     if (p.includes("midfield")) return "Midfielder";
@@ -148,10 +148,12 @@ export async function syncTeamsFromAPI() {
     return { synced: apiTeams.length, source: "api" };
 }
 
+const isMocha = process.argv.some((arg) => arg.includes("mocha"));
+
 // Fonction asynchrone pour sauvegarder les équipes dans la base de données
 export async function saveTeams() {
     try {
-        if (process.env.ENV !== "TEST" && FOOTBALL_DATA_API_KEY) {
+        if (!isMocha && FOOTBALL_DATA_API_KEY) {
             try {
                 const result = await syncTeamsFromAPI();
                 if (result.synced > 0) return;
@@ -187,7 +189,7 @@ export async function saveTeams() {
 }
 
 await saveTeams();
-if (process.env.ENV !== "TEST" && TEAM_SYNC_INTERVAL_MS > 0) {
+if (!isMocha && TEAM_SYNC_INTERVAL_MS > 0) {
     setInterval(() => {
         syncTeamsFromAPI().catch((err) =>
             console.error("Erreur lors de la synchro périodique des équipes:", err.message)

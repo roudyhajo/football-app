@@ -15,10 +15,6 @@ let agent = null;
 if (proxy !== undefined) {
     console.log(`Le proxy est ${proxy}`);
     agent = new HttpsProxyAgent(proxy);
-} else {
-    // Pour pouvoir consulter un site avec un certificat invalide
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    console.log("Pas de proxy trouvé");
 }
 
 const NEWS_API_KEY = process.env.NEWS_API_KEY;
@@ -230,7 +226,9 @@ export async function syncNews() {
     }
 }
 
-if (process.env.ENV !== "TEST") {
+const isMocha = process.argv.some((arg) => arg.includes("mocha"));
+
+if (!isMocha) {
     syncNews();
     if (NEWS_SYNC_INTERVAL_MS > 0) {
         setInterval(() => {
