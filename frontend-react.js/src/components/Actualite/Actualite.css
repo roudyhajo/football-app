@@ -6,12 +6,29 @@ body {
 }
 
 .container2 {
+    display: block;
     max-width: 800px;
     margin: 20px auto;
     padding: 20px;
     background-color: #fff;
+    color: #222;
+    text-decoration: none;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.container2:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.container2 .image {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin: 10px 0;
 }
 
 h1 {

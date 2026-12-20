@@ -7,6 +7,7 @@ import Classement from '../Classement/Classement';
 import { Tbody } from '../Classement/Classement';
 import "./Home.css"
 import Footer from '../Footer/footer';
+import heroBanner from '../../images/ligue1-hero.jpg';
 
 /**
  * Composant pour afficher les positions des joueurs
@@ -140,15 +141,19 @@ function MatchPart() {
  */
 const Neww = ({ title, author, url, image, publishedAt }) => {
   return (
-    <div className="new">
-      <img src={image} alt="News" className="new_image" />
+    <a
+      href={url}
+      className="new"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img src={image} alt={title || "News"} className="new_image" />
       <div className="new_details">
         <h3 className="new_title">{title}</h3>
         <p className="new_author">Par {author}</p>
         <p className="new_published">Publié le {publishedAt.substring(0, 10)} à {publishedAt.substring(11, 16)}</p>
-        <a href={url} className="new_link" target="_blank" rel="noopener noreferrer">Read more</a>
       </div>
-    </div>
+    </a>
   );
 };
 
@@ -267,6 +272,13 @@ function ClassementPart() {
 export default function PageHome() {
     return (
         <div>
+            <div className="hero-banner">
+              <img
+                src={heroBanner}
+                alt="Les stars de la Ligue 1 côte à côte"
+                className="hero-banner-img"
+              />
+            </div>
             <MatchPart />
             <div className="bande-annonce">
               <h2>Pariez sur les matchs à venir</h2>

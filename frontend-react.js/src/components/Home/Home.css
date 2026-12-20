@@ -1,3 +1,22 @@
+/************** HERO BANNER *******************/
+
+.hero-banner {
+  width: 100%;
+  max-height: 540px;
+  overflow: hidden;
+  margin-bottom: 30px;
+  background-color: #111827;
+}
+
+.hero-banner-img {
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+  object-fit: cover;
+  object-position: center bottom;
+  display: block;
+}
+
 /************** PODIUM  CSS *******************     */
 
 .podium {
@@ -170,10 +189,21 @@ h1, h2, p {
 
 
 .new {
+  display: block;
   width: 30%; /* Ajustez la largeur selon vos préférences */
   border: 1px solid #ccc;
   border-radius: 5px;
   overflow: hidden;
+  color: #222;
+  text-decoration: none;
+  background-color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.new:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
 .new_image {

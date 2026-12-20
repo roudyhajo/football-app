@@ -14,16 +14,19 @@ import "./Actualite.css";
  */
 export function New({ title, image, author, url, publishedAt }) {
     return (
-        <div className="container2">
-        
+        <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="container2 news-card-link"
+        >
             <div className="details">
                 <h3 className="titre">{title}</h3>
-                <img className="image" src={image} width="800px" alt="image"/>
+                <img className="image" src={image} width="800px" alt={title || "image"}/>
                 <p>Date de publication : {publishedAt.substring(0, 10)} à {publishedAt.substring(11, 16)}</p>
                 <p className="author">Auteur : {author}</p>
-                <button className='button'><a href={url} target='_blank'>Lire cet article</a></button>
             </div>
-        </div>
+        </a>
     );
 }
 
